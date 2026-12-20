@@ -1,0 +1,2302 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CareLog — Home Health Care Manager</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- React & Babel (compiles JSX directly in the browser) -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useCallback, useRef } = React;
+
+    // Lightweight inline SVG icon helper (replaces external Lucide UMD dependency)
+    const createIcon = (paths) => ({ className = 'w-4 h-4', ...props }) => (
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        {...props}
+      >
+        {paths}
+      </svg>
+    );
+
+    const Activity = createIcon(<polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />);
+    const AlertTriangle = createIcon(
+      <>
+        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+        <path d="M12 9v4" />
+        <path d="M12 17h.01" />
+      </>
+    );
+    const Calendar = createIcon(
+      <>
+        <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+        <line x1="16" x2="16" y1="2" y2="6" />
+        <line x1="8" x2="8" y1="2" y2="6" />
+        <line x1="3" x2="21" y1="10" y2="10" />
+      </>
+    );
+    const Check = createIcon(<polyline points="20 6 9 17 4 12" />);
+    const CheckCircle2 = createIcon(
+      <>
+        <circle cx="12" cy="12" r="10" />
+        <path d="m9 12 2 2 4-4" />
+      </>
+    );
+    const ChevronLeft = createIcon(<path d="m15 18-6-6 6-6" />);
+    const ChevronRight = createIcon(<path d="m9 18 6-6-6-6" />);
+    const Clock = createIcon(
+      <>
+        <circle cx="12" cy="12" r="10" />
+        <polyline points="12 6 12 12 16 14" />
+      </>
+    );
+    const Download = createIcon(
+      <>
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="7 10 12 15 17 10" />
+        <line x1="12" x2="12" y1="15" y2="3" />
+      </>
+    );
+    const Droplets = createIcon(
+      <>
+        <path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z" />
+        <path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97" />
+      </>
+    );
+    const Heart = createIcon(
+      <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+    );
+    const Layers = createIcon(
+      <>
+        <polygon points="12 2 2 7 12 12 22 7 12 2" />
+        <polyline points="2 17 12 22 22 17" />
+        <polyline points="2 12 12 17 22 12" />
+      </>
+    );
+    const Moon = createIcon(<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />);
+    const Plus = createIcon(
+      <>
+        <path d="M5 12h14" />
+        <path d="M12 5v14" />
+      </>
+    );
+    const Printer = createIcon(
+      <>
+        <polyline points="6 9 6 2 18 2 18 9" />
+        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+        <rect width="12" height="8" x="6" y="14" />
+      </>
+    );
+    const RefreshCw = createIcon(
+      <>
+        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+        <path d="M21 3v5h-5" />
+        <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+        <path d="M8 16H3v5" />
+      </>
+    );
+    const ShieldCheck = createIcon(
+      <>
+        <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+        <path d="m9 12 2 2 4-4" />
+      </>
+    );
+    const Sun = createIcon(
+      <>
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2" />
+        <path d="M12 20v2" />
+        <path d="m4.93 4.93 1.41 1.41" />
+        <path d="m17.66 17.66 1.41 1.41" />
+        <path d="M2 12h2" />
+        <path d="M20 12h2" />
+        <path d="m6.34 17.66-1.41 1.41" />
+        <path d="m19.07 4.93-1.41 1.41" />
+      </>
+    );
+    const Trash2 = createIcon(
+      <>
+        <path d="M3 6h18" />
+        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+        <line x1="10" x2="10" y1="11" y2="17" />
+        <line x1="14" x2="14" y1="11" y2="17" />
+      </>
+    );
+    const Upload = createIcon(
+      <>
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="17 8 12 3 7 8" />
+        <line x1="12" x2="12" y1="3" y2="15" />
+      </>
+    );
+    const Volume2 = createIcon(
+      <>
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+      </>
+    );
+    const VolumeX = createIcon(
+      <>
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+        <line x1="22" x2="16" y1="9" y2="15" />
+        <line x1="16" x2="22" y1="9" y2="15" />
+      </>
+    );
+    const X = createIcon(
+      <>
+        <path d="M18 6 6 18" />
+        <path d="m6 6 12 12" />
+      </>
+    );
+
+    // ============================================================================
+    // UTILITY FUNCTIONS & HELPERS
+    // ============================================================================
+
+    const generateId = () =>
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `id_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+
+    const pad2 = (n) => String(n).padStart(2, '0');
+
+    const toDateKey = (date) => {
+      const d = new Date(date);
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    };
+
+    const combineDateAndHHMM = (dateKey, hhmm) => {
+      const [y, m, d] = dateKey.split('-').map(Number);
+      const [hh, mm] = (hhmm || '00:00').split(':').map(Number);
+      return new Date(y, m - 1, d, hh, mm, 0, 0).toISOString();
+    };
+
+    const formatDisplayTime = (iso) => {
+      if (!iso) return '--:--';
+      const d = new Date(iso);
+      return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    };
+
+    const formatDisplayDate = (dateKey) => {
+      const [y, m, d] = dateKey.split('-').map(Number);
+      return new Date(y, m - 1, d).toLocaleDateString([], {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+      });
+    };
+
+    const addDays = (dateKey, delta) => {
+      const [y, m, d] = dateKey.split('-').map(Number);
+      const dt = new Date(y, m - 1, d + delta);
+      return toDateKey(dt);
+    };
+
+    const POSITION_LABELS = {
+      supine: 'Supine (Back)',
+      left: 'Left Side',
+      right: 'Right Side',
+      semi_fowlers: 'Semi-Fowlers',
+      prone: 'Prone (Stomach)',
+    };
+
+    const BRISTOL_LABELS = {
+      1: 'Hard lumps',
+      2: 'Lumpy sausage',
+      3: 'Cracked sausage',
+      4: 'Smooth & soft',
+      5: 'Soft blobs',
+      6: 'Mushy',
+      7: 'Liquid',
+    };
+
+    // Caregiver informational vital-sign flags (non-diagnostic)
+    const evaluateVitalFlags = (log) => {
+      const flags = [];
+      if (log.systolic != null && (log.systolic >= 140 || log.systolic < 90)) {
+        flags.push(`BP Sys ${log.systolic}`);
+      }
+      if (log.diastolic != null && (log.diastolic >= 90 || log.diastolic < 60)) {
+        flags.push(`BP Dia ${log.diastolic}`);
+      }
+      if (log.heartRate != null && (log.heartRate > 100 || log.heartRate < 55)) {
+        flags.push(`HR ${log.heartRate}`);
+      }
+      if (log.temperatureF != null && (log.temperatureF >= 100.4 || log.temperatureF < 96.8)) {
+        flags.push(`Temp ${log.temperatureF.toFixed(1)}°F`);
+      }
+      if (log.spo2 != null && log.spo2 < 92) {
+        flags.push(`SpO2 ${log.spo2}%`);
+      }
+      return flags;
+    };
+
+    // ============================================================================
+    // INDEXEDDB PERSISTENCE WRAPPER
+    // ============================================================================
+
+    const DB_NAME = 'HomeHealthCareDB_v2';
+    const DB_VERSION = 1;
+
+    const openCareDB = () =>
+      new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('schedules')) {
+            db.createObjectStore('schedules', { keyPath: 'id' });
+          }
+          if (!db.objectStoreNames.contains('eventLogs')) {
+            db.createObjectStore('eventLogs', { keyPath: 'id' });
+          }
+          if (!db.objectStoreNames.contains('runtimeState')) {
+            db.createObjectStore('runtimeState', { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+
+    const dbGetAll = async (storeName) => {
+      const db = await openCareDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    };
+
+    const dbPut = async (storeName, record) => {
+      const db = await openCareDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).put(record);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    };
+
+    const dbBulkPut = async (storeName, records) => {
+      const db = await openCareDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        const store = tx.objectStore(storeName);
+        records.forEach((r) => store.put(r));
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    };
+
+    const dbClearAndPut = async (storeName, records) => {
+      const db = await openCareDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        const store = tx.objectStore(storeName);
+        store.clear();
+        records.forEach((r) => store.put(r));
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    };
+
+    // ============================================================================
+    // INITIAL DEMO SEED DATA
+    // ============================================================================
+
+    function buildInitialDemoData() {
+      const now = new Date();
+      const todayKey = toDateKey(now);
+      const pastEffective = new Date(now.getTime() - 14 * 86400000).toISOString();
+
+      const schedules = [
+        {
+          id: 'sched_lisinopril_v1',
+          seriesId: 'series_lisinopril',
+          title: 'Lisinopril 10 mg',
+          category: 'medication',
+          priority: 'critical',
+          recurrenceMode: 'fixed_times',
+          fixedTimes: ['08:00', '20:00'],
+          graceMinutes: 30,
+          config: {
+            category: 'medication',
+            medicationName: 'Lisinopril',
+            doseAmount: 10,
+            doseUnit: 'mg',
+            route: 'G-tube / Oral',
+          },
+          effectiveFrom: pastEffective,
+          effectiveTo: null,
+          createdAt: pastEffective,
+        },
+        {
+          id: 'sched_flush_v1',
+          seriesId: 'series_flush',
+          title: 'G-Tube Water Flush',
+          category: 'water_flush',
+          priority: 'routine',
+          recurrenceMode: 'fixed_interval',
+          intervalMinutes: 180,
+          activeWindowStart: '07:00',
+          activeWindowEnd: '22:00',
+          graceMinutes: 45,
+          config: {
+            category: 'water_flush',
+            defaultVolumeMl: 250,
+            dailyTargetMl: 1500,
+          },
+          effectiveFrom: pastEffective,
+          effectiveTo: null,
+          createdAt: pastEffective,
+        },
+        {
+          id: 'sched_turn_v1',
+          seriesId: 'series_turn',
+          title: 'Reposition',
+          category: 'repositioning',
+          priority: 'routine',
+          recurrenceMode: 'fixed_interval',
+          intervalMinutes: 120,
+          activeWindowStart: '08:00',
+          activeWindowEnd: '22:00',
+          graceMinutes: 40,
+          config: {
+            category: 'repositioning',
+            positionSequence: ['left', 'supine', 'right'],
+          },
+          effectiveFrom: pastEffective,
+          effectiveTo: null,
+          createdAt: pastEffective,
+        },
+        {
+          id: 'sched_vitals_v1',
+          seriesId: 'series_vitals',
+          title: 'Routine Vitals Check',
+          category: 'vitals',
+          priority: 'routine',
+          recurrenceMode: 'fixed_times',
+          fixedTimes: ['08:30', '16:30'],
+          graceMinutes: 45,
+          config: {
+            category: 'vitals',
+            instructions: 'BP, HR, Temp, SpO2',
+          },
+          effectiveFrom: pastEffective,
+          effectiveTo: null,
+          createdAt: pastEffective,
+        },
+        {
+          id: 'sched_prn_pain_v1',
+          seriesId: 'series_prn_pain',
+          title: 'Acetaminophen 500 mg (PRN)',
+          category: 'medication',
+          priority: 'routine',
+          recurrenceMode: 'rolling_interval',
+          intervalMinutes: 360,
+          graceMinutes: 60,
+          config: {
+            category: 'medication',
+            medicationName: 'Acetaminophen',
+            doseAmount: 500,
+            doseUnit: 'mg',
+            route: 'G-tube',
+            minSpacingMinutes: 360,
+            maxDailyDoses: 4,
+          },
+          effectiveFrom: pastEffective,
+          effectiveTo: null,
+          createdAt: pastEffective,
+        },
+      ];
+
+      const eventLogs = [];
+      for (let i = 3; i >= 0; i--) {
+        const dKey = addDays(todayKey, -i);
+        const isToday = i === 0;
+
+        // Morning Lisinopril
+        const lisinoprilSlot = combineDateAndHHMM(dKey, '08:00');
+        if (!isToday || new Date(lisinoprilSlot) < now) {
+          eventLogs.push({
+            id: generateId(),
+            category: 'medication',
+            scheduleId: 'sched_lisinopril_v1',
+            scheduledFor: lisinoprilSlot,
+            occurredAt: combineDateAndHHMM(dKey, '08:05'),
+            status: 'completed',
+            title: 'Lisinopril 10 mg',
+            doseAmount: 10,
+            doseUnit: 'mg',
+            loggedBy: 'AM Shift',
+            createdAt: combineDateAndHHMM(dKey, '08:05'),
+          });
+        }
+
+        // Water flushes
+        const flushTimes = isToday ? ['07:00'] : ['07:00', '10:00', '13:00', '16:00', '19:00'];
+        flushTimes.forEach((t) => {
+          const slot = combineDateAndHHMM(dKey, t);
+          if (!isToday || new Date(slot) < now) {
+            eventLogs.push({
+              id: generateId(),
+              category: 'water_flush',
+              scheduleId: 'sched_flush_v1',
+              scheduledFor: slot,
+              occurredAt: slot,
+              status: 'completed',
+              title: 'G-Tube Water Flush',
+              volumeMl: 250,
+              loggedBy: 'AM Shift',
+              createdAt: slot,
+            });
+          }
+        });
+
+        // Morning vitals
+        const vitalsSlot = combineDateAndHHMM(dKey, '08:30');
+        if (!isToday || new Date(vitalsSlot) < now) {
+          eventLogs.push({
+            id: generateId(),
+            category: 'vitals',
+            scheduleId: 'sched_vitals_v1',
+            scheduledFor: vitalsSlot,
+            occurredAt: combineDateAndHHMM(dKey, '08:32'),
+            status: 'completed',
+            title: 'Routine Vitals Check',
+            systolic: 122 + (i % 3) * 4,
+            diastolic: 76 + (i % 2) * 3,
+            bpArm: 'Left',
+            bpPosture: 'Seated',
+            heartRate: 72 + i,
+            temperatureF: 98.4,
+            spo2: 97,
+            o2Source: 'Room Air',
+            loggedBy: 'AM Shift',
+            createdAt: combineDateAndHHMM(dKey, '08:32'),
+          });
+        }
+
+        // Repositioning morning
+        const turnSlot = combineDateAndHHMM(dKey, '08:00');
+        if (!isToday || new Date(turnSlot) < now) {
+          eventLogs.push({
+            id: generateId(),
+            category: 'repositioning',
+            scheduleId: 'sched_turn_v1',
+            scheduledFor: turnSlot,
+            occurredAt: combineDateAndHHMM(dKey, '08:10'),
+            status: 'completed',
+            title: 'Reposition',
+            fromPosition: 'supine',
+            toPosition: 'left',
+            loggedBy: 'AM Shift',
+            createdAt: combineDateAndHHMM(dKey, '08:10'),
+          });
+        }
+
+        // Spontaneous BM
+        if (i % 2 === 1) {
+          const bmTime = combineDateAndHHMM(dKey, '11:15');
+          eventLogs.push({
+            id: generateId(),
+            category: 'bowel_movement',
+            occurredAt: bmTime,
+            status: 'completed',
+            title: 'Bowel Movement',
+            bristolType: 4,
+            bmAmount: 'Medium',
+            notes: 'No straining observed',
+            loggedBy: 'AM Shift',
+            createdAt: bmTime,
+          });
+        }
+      }
+
+      return {
+        schedules,
+        eventLogs,
+        runtimeState: {
+          id: 'singleton',
+          lastPosition: 'left',
+          lastPositionAt: combineDateAndHHMM(todayKey, '08:10'),
+          activeCaregiverName: 'Caregiver',
+        },
+      };
+    }
+
+    // ============================================================================
+    // SCHEDULE PROJECTION ENGINE
+    // ============================================================================
+
+    function projectOccurrencesForDate(dateKey, schedules, eventLogs, runtimeState, nowDate = new Date()) {
+      const dayStart = new Date(`${dateKey}T00:00:00`);
+      const dayEnd = new Date(`${dateKey}T23:59:59.999`);
+      const nowMs = nowDate.getTime();
+
+      const activeSchedules = schedules.filter((s) => {
+        const from = new Date(s.effectiveFrom);
+        const to = s.effectiveTo ? new Date(s.effectiveTo) : null;
+        return from <= dayEnd && (!to || to >= dayStart);
+      });
+
+      const logsByKey = new Map();
+      eventLogs.forEach((log) => {
+        if (log.scheduleId && log.scheduledFor) {
+          logsByKey.set(`${log.scheduleId}_${log.scheduledFor}`, log);
+        }
+      });
+
+      const occurrences = [];
+
+      activeSchedules.forEach((sched) => {
+        if (sched.recurrenceMode === 'rolling_interval') {
+          const matchingLogs = eventLogs
+            .filter((l) => l.scheduleId === sched.id)
+            .sort((a, b) => new Date(b.occurredAt) - new Date(a.occurredAt));
+          const lastLog = matchingLogs[0];
+          if (!lastLog) return;
+          const nextEligible = new Date(
+            new Date(lastLog.occurredAt).getTime() + (sched.intervalMinutes || 240) * 60000
+          );
+          if (toDateKey(nextEligible) !== dateKey) return;
+          const iso = nextEligible.toISOString();
+          const graceExpires = new Date(nextEligible.getTime() + (sched.graceMinutes || 60) * 60000);
+          occurrences.push({
+            occurrenceKey: `${sched.id}_${iso}`,
+            scheduleId: sched.id,
+            seriesId: sched.seriesId,
+            title: `${sched.title} (Next Eligible)`,
+            category: sched.category,
+            priority: sched.priority,
+            scheduledFor: iso,
+            graceExpiresAt: graceExpires.toISOString(),
+            status: nextEligible.getTime() <= nowMs ? 'due' : 'upcoming',
+            isLate: false,
+            doseSummary:
+              sched.config?.category === 'medication'
+                ? `${sched.config.doseAmount} ${sched.config.doseUnit}`
+                : undefined,
+          });
+          return;
+        }
+
+        const slotIsos = [];
+        if (sched.recurrenceMode === 'fixed_times' && Array.isArray(sched.fixedTimes)) {
+          sched.fixedTimes.forEach((hhmm) => {
+            if (hhmm) slotIsos.push(combineDateAndHHMM(dateKey, hhmm));
+          });
+        } else if (sched.recurrenceMode === 'fixed_interval') {
+          const startIso = combineDateAndHHMM(dateKey, sched.activeWindowStart || '08:00');
+          const endIso = combineDateAndHHMM(dateKey, sched.activeWindowEnd || '22:00');
+          const stepMs = Math.max(15, Number(sched.intervalMinutes) || 120) * 60000;
+          let cursor = new Date(startIso).getTime();
+          const endMs = new Date(endIso).getTime();
+          while (cursor <= endMs) {
+            slotIsos.push(new Date(cursor).toISOString());
+            cursor += stepMs;
+          }
+        }
+
+        slotIsos.forEach((iso) => {
+          const scheduledMs = new Date(iso).getTime();
+          const graceMs = scheduledMs + (sched.graceMinutes || 30) * 60000;
+          const key = `${sched.id}_${iso}`;
+          const fulfilledByLog = logsByKey.get(key);
+
+          let status = 'upcoming';
+          let isLate = false;
+          if (fulfilledByLog) {
+            status = fulfilledByLog.status === 'skipped' ? 'skipped' : 'completed';
+            isLate = new Date(fulfilledByLog.occurredAt).getTime() > graceMs;
+          } else if (nowMs > graceMs) {
+            status = 'overdue';
+            isLate = true;
+          } else if (nowMs >= scheduledMs - 15 * 60000) {
+            status = 'due';
+          }
+
+          let suggestedNextPosition;
+          if (sched.category === 'repositioning') {
+            const seq = sched.config?.positionSequence || ['left', 'supine', 'right'];
+            const lastPos = runtimeState?.lastPosition;
+            const idx = seq.indexOf(lastPos);
+            suggestedNextPosition = idx >= 0 ? seq[(idx + 1) % seq.length] : seq[0];
+          }
+
+          occurrences.push({
+            occurrenceKey: key,
+            scheduleId: sched.id,
+            seriesId: sched.seriesId,
+            title: sched.title,
+            category: sched.category,
+            priority: sched.priority,
+            scheduledFor: iso,
+            graceExpiresAt: new Date(graceMs).toISOString(),
+            status,
+            isLate,
+            suggestedNextPosition,
+            defaultVolumeMl: sched.config?.defaultVolumeMl,
+            doseSummary:
+              sched.config?.category === 'medication'
+                ? `${sched.config.doseAmount} ${sched.config.doseUnit}${sched.config.route ? ` (${sched.config.route})` : ''}`
+                : undefined,
+            fulfilledByLog,
+          });
+        });
+      });
+
+      return occurrences.sort((a, b) => new Date(a.scheduledFor) - new Date(b.scheduledFor));
+    }
+
+    // ============================================================================
+    // MAIN APPLICATION COMPONENT
+    // ============================================================================
+
+    function App() {
+      const [isLoaded, setIsLoaded] = useState(false);
+      const [schedules, setSchedules] = useState([]);
+      const [eventLogs, setEventLogs] = useState([]);
+      const [runtimeState, setRuntimeState] = useState({
+        id: 'singleton',
+        lastPosition: 'left',
+        activeCaregiverName: 'Caregiver',
+      });
+
+      const [selectedDateKey, setSelectedDateKey] = useState(() => toDateKey(new Date()));
+      const [now, setNow] = useState(() => new Date());
+      const [activeTab, setActiveTab] = useState('timeline');
+      const [audioAlertsEnabled, setAudioAlertsEnabled] = useState(false);
+
+      const [isDarkMode, setIsDarkMode] = useState(() => {
+        try {
+          const saved = window.localStorage.getItem('carelog_dark_mode');
+          return saved === null ? true : saved === 'true';
+        } catch {
+          return true;
+        }
+      });
+      const [wakeLockEnabled, setWakeLockEnabled] = useState(false);
+      const [wakeLockRef, setWakeLockRef] = useState(null);
+
+      const [toast, setToast] = useState(null);
+      const [quickLogModal, setQuickLogModal] = useState(null);
+      const [scheduleModal, setScheduleModal] = useState(null);
+      const [backupModalOpen, setBackupModalOpen] = useState(false);
+      const [adjustModal, setAdjustModal] = useState(null);
+      const [deleteConfirmSchedule, setDeleteConfirmSchedule] = useState(null);
+
+      const importScheduleRef = useRef(null);
+      const importLogRef = useRef(null);
+      const importFullRef = useRef(null);
+
+      const showToast = useCallback((message, type = 'success') => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 3200);
+      }, []);
+
+      useEffect(() => {
+        const root = document.documentElement;
+        if (isDarkMode) root.classList.add('dark');
+        else root.classList.remove('dark');
+        try {
+          window.localStorage.setItem('carelog_dark_mode', String(isDarkMode));
+        } catch {}
+      }, [isDarkMode]);
+
+      const releaseWakeLock = useCallback(async () => {
+        if (wakeLockRef) {
+          try {
+            await wakeLockRef.release();
+          } catch {}
+          setWakeLockRef(null);
+        }
+      }, [wakeLockRef]);
+
+      const requestWakeLock = useCallback(async () => {
+        if (!('wakeLock' in navigator)) {
+          showToast('Screen Wake Lock is not supported in this browser.', 'error');
+          setWakeLockEnabled(false);
+          return;
+        }
+        try {
+          const sentinel = await navigator.wakeLock.request('screen');
+          sentinel.addEventListener('release', () => setWakeLockRef(null));
+          setWakeLockRef(sentinel);
+        } catch {
+          showToast('Could not keep screen on. Check browser permissions.', 'error');
+          setWakeLockEnabled(false);
+        }
+      }, [showToast]);
+
+      const handleToggleWakeLock = async () => {
+        if (wakeLockEnabled) {
+          setWakeLockEnabled(false);
+          await releaseWakeLock();
+          showToast('Screen sleep restored', 'info');
+        } else {
+          setWakeLockEnabled(true);
+          await requestWakeLock();
+          showToast('Screen set to stay always on');
+        }
+      };
+
+      useEffect(() => {
+        const handleVisibilityChange = () => {
+          if (wakeLockEnabled && document.visibilityState === 'visible' && !wakeLockRef) {
+            requestWakeLock();
+          }
+        };
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+      }, [wakeLockEnabled, wakeLockRef, requestWakeLock]);
+
+      useEffect(() => {
+        const timer = setInterval(() => {
+          const nextNow = new Date();
+          setNow((prevNow) => {
+            const prevDayKey = toDateKey(prevNow);
+            const nextDayKey = toDateKey(nextNow);
+            if (prevDayKey !== nextDayKey) {
+              setSelectedDateKey((currKey) => (currKey === prevDayKey ? nextDayKey : currKey));
+            }
+            return nextNow;
+          });
+        }, 30000);
+        return () => clearInterval(timer);
+      }, []);
+
+      useEffect(() => {
+        const load = async () => {
+          try {
+            const [dbSchedules, dbLogs, dbState] = await Promise.all([
+              dbGetAll('schedules'),
+              dbGetAll('eventLogs'),
+              dbGetAll('runtimeState'),
+            ]);
+            if (dbSchedules.length === 0 && dbLogs.length === 0) {
+              const seed = buildInitialDemoData();
+              await Promise.all([
+                dbBulkPut('schedules', seed.schedules),
+                dbBulkPut('eventLogs', seed.eventLogs),
+                dbPut('runtimeState', seed.runtimeState),
+              ]);
+              setSchedules(seed.schedules);
+              setEventLogs(seed.eventLogs);
+              setRuntimeState(seed.runtimeState);
+            } else {
+              setSchedules(dbSchedules);
+              setEventLogs(dbLogs);
+              if (dbState[0]) setRuntimeState(dbState[0]);
+            }
+          } catch {
+            const seed = buildInitialDemoData();
+            setSchedules(seed.schedules);
+            setEventLogs(seed.eventLogs);
+            setRuntimeState(seed.runtimeState);
+          } finally {
+            setIsLoaded(true);
+          }
+        };
+        load();
+      }, []);
+
+      const projectedOccurrences = useMemo(
+        () => projectOccurrencesForDate(selectedDateKey, schedules, eventLogs, runtimeState, now),
+        [selectedDateKey, schedules, eventLogs, runtimeState, now]
+      );
+
+      const nextDateKey = useMemo(() => addDays(selectedDateKey, 1), [selectedDateKey]);
+      const nextDayOccurrences = useMemo(
+        () => projectOccurrencesForDate(nextDateKey, schedules, eventLogs, runtimeState, now),
+        [nextDateKey, schedules, eventLogs, runtimeState, now]
+      );
+
+      const spontaneousLogsForDate = useMemo(
+        () =>
+          eventLogs
+            .filter((l) => !l.scheduleId && toDateKey(l.occurredAt) === selectedDateKey)
+            .sort((a, b) => new Date(b.occurredAt) - new Date(a.occurredAt)),
+        [eventLogs, selectedDateKey]
+      );
+
+      const hydrationStats = useMemo(() => {
+        const flushSched = schedules.find((s) => s.category === 'water_flush' && !s.effectiveTo);
+        const dailyTarget = flushSched?.config?.dailyTargetMl || 1500;
+        const todayLogs = eventLogs.filter(
+          (l) => l.category === 'water_flush' && l.status === 'completed' && toDateKey(l.occurredAt) === selectedDateKey
+        );
+        const loggedMl = todayLogs.reduce((acc, l) => acc + (Number(l.volumeMl) || 0), 0);
+
+        const isToday = selectedDateKey === toDateKey(now);
+        const hourFraction = isToday
+          ? Math.max(0, Math.min(1, (now.getHours() + now.getMinutes() / 60 - 7) / 15))
+          : 1;
+        const expectedMl = Math.round((dailyTarget * hourFraction) / 50) * 50;
+        const deficitMl = Math.max(0, expectedMl - loggedMl);
+        return { dailyTarget, loggedMl, expectedMl, deficitMl };
+      }, [schedules, eventLogs, selectedDateKey, now]);
+
+      const saveEventLog = useCallback(
+        async (newLog, nextPos) => {
+          await dbPut('eventLogs', newLog);
+          setEventLogs((prev) => [...prev, newLog]);
+          if (nextPos) {
+            const updatedState = {
+              ...runtimeState,
+              lastPosition: nextPos,
+              lastPositionAt: newLog.occurredAt,
+            };
+            await dbPut('runtimeState', updatedState);
+            setRuntimeState(updatedState);
+          }
+          showToast(`Logged: ${newLog.title}`);
+        },
+        [runtimeState, showToast]
+      );
+
+      const handleQuickComplete = async (occ) => {
+        const nowIso = new Date().toISOString();
+        const sched = schedules.find((s) => s.id === occ.scheduleId);
+        const log = {
+          id: generateId(),
+          category: occ.category,
+          scheduleId: occ.scheduleId,
+          scheduledFor: occ.scheduledFor,
+          occurredAt: nowIso,
+          status: 'completed',
+          title: occ.title,
+          volumeMl: occ.defaultVolumeMl,
+          doseAmount: sched?.config?.doseAmount,
+          doseUnit: sched?.config?.doseUnit,
+          fromPosition: occ.category === 'repositioning' ? runtimeState.lastPosition : undefined,
+          toPosition: occ.category === 'repositioning' ? occ.suggestedNextPosition : undefined,
+          loggedBy: runtimeState.activeCaregiverName || 'Caregiver',
+          createdAt: nowIso,
+        };
+        await saveEventLog(log, occ.category === 'repositioning' ? occ.suggestedNextPosition : undefined);
+      };
+
+      const handleDeleteSchedule = async (sched) => {
+        if (!sched) return;
+        const nowIso = new Date().toISOString();
+        const deactivated = { ...sched, effectiveTo: nowIso };
+        await dbPut('schedules', deactivated);
+        setSchedules((prev) => prev.map((s) => (s.id === sched.id ? deactivated : s)));
+        setDeleteConfirmSchedule(null);
+        setScheduleModal(null);
+        showToast(`Deleted schedule: ${sched.title}`);
+      };
+
+      const handleQuickWaterFlush = async (vol = 250) => {
+        const nowIso = new Date().toISOString();
+        await saveEventLog({
+          id: generateId(),
+          category: 'water_flush',
+          occurredAt: nowIso,
+          status: 'completed',
+          title: `Quick Water Flush (${vol} mL)`,
+          volumeMl: vol,
+          loggedBy: runtimeState.activeCaregiverName || 'Caregiver',
+          createdAt: nowIso,
+        });
+      };
+
+      const downloadJSON = (data, filename) => {
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+
+      const handleExportSchedule = () => {
+        downloadJSON(
+          { type: 'carelog_schedules', exportedAt: new Date().toISOString(), schedules },
+          `carelog-schedule-${toDateKey(new Date())}.json`
+        );
+        showToast('Schedule exported');
+      };
+
+      const handleExportFullBackup = () => {
+        downloadJSON(
+          { type: 'carelog_backup', exportedAt: new Date().toISOString(), schedules, eventLogs, runtimeState },
+          `carelog-backup-${toDateKey(new Date())}.json`
+        );
+        showToast('Full backup downloaded');
+      };
+
+      const handleImportScheduleFile = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const parsed = JSON.parse(await file.text());
+          const incoming = Array.isArray(parsed) ? parsed : parsed.schedules;
+          if (!Array.isArray(incoming)) throw new Error('Invalid schedule file');
+          await dbBulkPut('schedules', incoming);
+          const refreshed = await dbGetAll('schedules');
+          setSchedules(refreshed);
+          showToast(`Imported ${incoming.length} schedule(s)`);
+        } catch {
+          showToast('Failed to import schedule JSON', 'error');
+        } finally {
+          e.target.value = '';
+        }
+      };
+
+      const handleImportLogFile = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const parsed = JSON.parse(await file.text());
+          const incoming = Array.isArray(parsed) ? parsed : parsed.eventLogs;
+          if (!Array.isArray(incoming)) throw new Error('Invalid log file');
+          await dbBulkPut('eventLogs', incoming);
+          const refreshed = await dbGetAll('eventLogs');
+          setEventLogs(refreshed);
+          showToast(`Merged ${incoming.length} log entries`);
+        } catch {
+          showToast('Failed to import log JSON', 'error');
+        } finally {
+          e.target.value = '';
+        }
+      };
+
+      const handleImportFullBackup = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const parsed = JSON.parse(await file.text());
+          if (!parsed.schedules || !parsed.eventLogs) throw new Error('Invalid backup file');
+          await Promise.all([
+            dbClearAndPut('schedules', parsed.schedules),
+            dbClearAndPut('eventLogs', parsed.eventLogs),
+            parsed.runtimeState ? dbPut('runtimeState', parsed.runtimeState) : Promise.resolve(),
+          ]);
+          setSchedules(parsed.schedules);
+          setEventLogs(parsed.eventLogs);
+          if (parsed.runtimeState) setRuntimeState(parsed.runtimeState);
+          showToast('Full backup restored');
+          setBackupModalOpen(false);
+        } catch {
+          showToast('Failed to restore backup', 'error');
+        } finally {
+          e.target.value = '';
+        }
+      };
+
+      const cardCls = isDarkMode
+        ? 'bg-slate-900 border-slate-800 text-slate-100'
+        : 'bg-white border-slate-200 text-slate-900';
+      const mutedText = isDarkMode ? 'text-slate-400' : 'text-slate-500';
+
+      const overdueItems = projectedOccurrences.filter((o) => o.status === 'overdue');
+      const dueItems = projectedOccurrences.filter((o) => o.status === 'due');
+      const todayUpcoming = projectedOccurrences.filter((o) => o.status === 'upcoming');
+      const isViewingToday = selectedDateKey === toDateKey(now);
+      const upcomingItems = useMemo(() => {
+        if (!isViewingToday || todayUpcoming.length >= 5) {
+          return todayUpcoming;
+        }
+        const needed = 5 - todayUpcoming.length;
+        const spillover = nextDayOccurrences
+          .filter((o) => o.status === 'upcoming')
+          .slice(0, needed)
+          .map((o) => ({ ...o, isNextDay: true }));
+        return [...todayUpcoming, ...spillover];
+      }, [isViewingToday, todayUpcoming, nextDayOccurrences]);
+      const completedItems = projectedOccurrences.filter(
+        (o) => o.status === 'completed' || o.status === 'skipped'
+      );
+
+      const analytics7d = useMemo(() => {
+        const todayKey = toDateKey(new Date());
+        const days = [];
+        for (let i = 6; i >= 0; i--) {
+          const dKey = addDays(todayKey, -i);
+          const dayLogs = eventLogs.filter((l) => toDateKey(l.occurredAt) === dKey);
+          const waterMl = dayLogs
+            .filter((l) => l.category === 'water_flush' && l.status === 'completed')
+            .reduce((sum, l) => sum + (Number(l.volumeMl) || 0), 0);
+          const bmCount = dayLogs.filter((l) => l.category === 'bowel_movement').length;
+          const medsDone = dayLogs.filter((l) => l.category === 'medication' && l.status === 'completed').length;
+          const vitalsLogs = dayLogs.filter((l) => l.category === 'vitals');
+          days.push({ dKey, label: formatDisplayDate(dKey).split(',')[0], waterMl, bmCount, medsDone, vitalsLogs });
+        }
+        return days;
+      }, [eventLogs]);
+
+      if (!isLoaded) {
+        return (
+          <div className="min-h-screen bg-slate-950 text-slate-200 flex items-center justify-center">
+            <div className="flex items-center gap-3 text-lg font-medium">
+              <RefreshCw className="w-5 h-5 animate-spin text-teal-400" />
+              Loading CareLog...
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div
+          className={`min-h-screen pb-28 print:bg-white print:text-slate-900 print:pb-0 transition-colors duration-200 ${
+            isDarkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'
+          }`}
+        >
+          <input ref={importScheduleRef} type="file" accept=".json" className="hidden" onChange={handleImportScheduleFile} />
+          <input ref={importLogRef} type="file" accept=".json" className="hidden" onChange={handleImportLogFile} />
+          <input ref={importFullRef} type="file" accept=".json" className="hidden" onChange={handleImportFullBackup} />
+
+          {toast && (
+            <div
+              className={`fixed top-20 right-4 z-50 px-4 py-2.5 rounded-xl shadow-lg border text-sm font-medium flex items-center gap-2 print:hidden ${
+                toast.type === 'error'
+                  ? 'bg-rose-600 text-white border-rose-500'
+                  : toast.type === 'info'
+                  ? 'bg-slate-800 text-white border-slate-700'
+                  : 'bg-teal-600 text-white border-teal-500'
+              }`}
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              {toast.message}
+            </div>
+          )}
+
+          {/* TOP NAVIGATION HEADER */}
+          <header
+            className={`sticky top-0 z-30 border-b shadow-sm print:hidden transition-colors duration-200 ${
+              isDarkMode ? 'bg-slate-900/95 border-slate-800 backdrop-blur' : 'bg-white/95 border-slate-200 backdrop-blur'
+            }`}
+          >
+            <div className="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-sm">
+                  <Heart className="w-5 h-5" />
+                </div>
+                <div>
+                  <h1 className="text-base font-bold leading-tight">CareLog</h1>
+                  <div className={`flex items-center gap-1.5 text-xs ${mutedText}`}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDateKey(addDays(selectedDateKey, -1))}
+                      className="hover:text-teal-400 p-0.5"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                    </button>
+                    <span className="font-medium">{formatDisplayDate(selectedDateKey)}</span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDateKey(addDays(selectedDateKey, 1))}
+                      className="hover:text-teal-400 p-0.5"
+                    >
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                    {selectedDateKey !== toDateKey(now) && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedDateKey(toDateKey(now))}
+                        className="ml-1 text-teal-400 hover:underline font-medium"
+                      >
+                        Today
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsDarkMode((prev) => !prev)}
+                  title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                  className={`p-2 rounded-xl border text-xs font-medium flex items-center gap-1.5 transition ${
+                    isDarkMode
+                      ? 'bg-slate-800 border-slate-700 text-amber-300 hover:bg-slate-700'
+                      : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  {isDarkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                  <span className="hidden lg:inline">{isDarkMode ? 'Light' : 'Dark'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleToggleWakeLock}
+                  title={wakeLockEnabled ? 'Screen Staying Always On (Click to release)' : 'Keep Screen Always On'}
+                  className={`p-2 rounded-xl border text-xs font-medium flex items-center gap-1.5 transition ${
+                    wakeLockEnabled
+                      ? 'bg-teal-600 border-teal-500 text-white shadow-sm'
+                      : isDarkMode
+                      ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+                      : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  <Sun className={`w-4 h-4 ${wakeLockEnabled ? 'animate-pulse text-amber-200' : ''}`} />
+                  <span className="hidden md:inline">{wakeLockEnabled ? 'Screen On' : 'Keep On'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAudioAlertsEnabled((p) => !p);
+                    showToast(!audioAlertsEnabled ? 'Audio alerts enabled' : 'Audio alerts muted', 'info');
+                  }}
+                  className={`p-2 rounded-xl border text-xs font-medium flex items-center gap-1.5 transition ${
+                    audioAlertsEnabled
+                      ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
+                      : isDarkMode
+                      ? 'bg-slate-800 border-slate-700 text-slate-400 hover:bg-slate-700'
+                      : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
+                  }`}
+                  title="Toggle audio alerts"
+                >
+                  {audioAlertsEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setBackupModalOpen(true)}
+                  className={`px-3 py-2 rounded-xl border text-xs font-medium flex items-center gap-1.5 transition ${
+                    isDarkMode
+                      ? 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700'
+                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <ShieldCheck className="w-4 h-4 text-emerald-500" />
+                  <span className="hidden sm:inline">Backup</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="max-w-5xl mx-auto px-4 flex gap-1 overflow-x-auto">
+              {[
+                { id: 'timeline', label: 'Hourly Timeline', icon: Clock },
+                { id: 'flowsheet', label: '24h Flowsheet', icon: Layers },
+                { id: 'schedules', label: 'Schedules', icon: Calendar },
+                { id: 'analytics', label: 'Clinic Analytics', icon: Activity },
+              ].map((tab) => {
+                const Icon = tab.icon;
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`px-3.5 py-2.5 text-sm font-medium border-b-2 flex items-center gap-1.5 whitespace-nowrap transition ${
+                      active
+                        ? 'border-teal-500 text-teal-500'
+                        : isDarkMode
+                        ? 'border-transparent text-slate-400 hover:text-slate-200'
+                        : 'border-transparent text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </header>
+
+          {/* MAIN CONTENT */}
+          <main className="max-w-5xl mx-auto px-4 py-5 space-y-5">
+            {hydrationStats.deficitMl > 0 && activeTab === 'timeline' && (
+              <div
+                className={`rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3 ${
+                  isDarkMode
+                    ? 'bg-sky-950/50 border-sky-800/80 text-sky-100'
+                    : 'bg-sky-50 border-sky-200 text-sky-900'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 rounded-xl bg-sky-500/20 text-sky-400">
+                    <Droplets className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-bold">
+                      Hydration Deficit: {hydrationStats.loggedMl} mL / {hydrationStats.expectedMl} mL expected
+                      <span className="ml-2 text-amber-400">(-{hydrationStats.deficitMl} mL)</span>
+                    </div>
+                    <div className={`text-xs ${isDarkMode ? 'text-sky-300/80' : 'text-sky-700'}`}>
+                      Daily target: {hydrationStats.dailyTarget} mL
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleQuickWaterFlush(250)}
+                  className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold shadow-sm transition"
+                >
+                  + Quick Flush 250 mL
+                </button>
+              </div>
+            )}
+
+            {/* TAB 1: HOURLY TIMELINE */}
+            {activeTab === 'timeline' && (
+              <div className="space-y-5">
+                {overdueItems.length > 0 && (
+                  <section className="space-y-2.5">
+                    <h2 className="text-xs font-bold uppercase tracking-wider text-rose-500 flex items-center gap-1.5">
+                      <AlertTriangle className="w-4 h-4" /> Overdue ({overdueItems.length})
+                    </h2>
+                    {overdueItems.map((occ) => (
+                      <OccurrenceCard
+                        key={occ.occurrenceKey}
+                        occ={occ}
+                        isDarkMode={isDarkMode}
+                        lastPosition={runtimeState.lastPosition}
+                        onComplete={() => handleQuickComplete(occ)}
+                        onAdjust={() => setAdjustModal(occ)}
+                      />
+                    ))}
+                  </section>
+                )}
+
+                {dueItems.length > 0 && (
+                  <section className="space-y-2.5">
+                    <h2 className="text-xs font-bold uppercase tracking-wider text-amber-500 flex items-center gap-1.5">
+                      <Clock className="w-4 h-4" /> Due Now ({dueItems.length})
+                    </h2>
+                    {dueItems.map((occ) => (
+                      <OccurrenceCard
+                        key={occ.occurrenceKey}
+                        occ={occ}
+                        isDarkMode={isDarkMode}
+                        lastPosition={runtimeState.lastPosition}
+                        onComplete={() => handleQuickComplete(occ)}
+                        onAdjust={() => setAdjustModal(occ)}
+                      />
+                    ))}
+                  </section>
+                )}
+
+                <div className="flex items-center gap-3 py-1">
+                  <div className="h-px flex-1 bg-teal-500/40" />
+                  <span className="text-xs font-bold text-teal-400 tracking-wider">
+                    NOW • {formatDisplayTime(now.toISOString())}
+                  </span>
+                  <div className="h-px flex-1 bg-teal-500/40" />
+                </div>
+
+                <section className="space-y-2.5">
+                  <h2 className={`text-xs font-bold uppercase tracking-wider ${mutedText}`}>
+                    Upcoming ({upcomingItems.length})
+                  </h2>
+                  {upcomingItems.length === 0 ? (
+                    <div className={`rounded-2xl border p-6 text-center text-sm ${cardCls} ${mutedText}`}>
+                      No remaining scheduled tasks for this date.
+                    </div>
+                  ) : (
+                    upcomingItems.map((occ) => (
+                      <OccurrenceCard
+                        key={occ.occurrenceKey}
+                        occ={occ}
+                        isDarkMode={isDarkMode}
+                        lastPosition={runtimeState.lastPosition}
+                        onComplete={() => handleQuickComplete(occ)}
+                        onAdjust={() => setAdjustModal(occ)}
+                      />
+                    ))
+                  )}
+                </section>
+
+                {spontaneousLogsForDate.length > 0 && (
+                  <section className="space-y-2.5">
+                    <h2 className={`text-xs font-bold uppercase tracking-wider ${mutedText}`}>
+                      Spontaneous Events ({spontaneousLogsForDate.length})
+                    </h2>
+                    {spontaneousLogsForDate.map((log) => (
+                      <div
+                        key={log.id}
+                        className={`rounded-2xl border p-3.5 flex items-center justify-between gap-3 ${cardCls}`}
+                      >
+                        <div>
+                          <div className="font-semibold text-sm">{log.title}</div>
+                          <div className={`text-xs ${mutedText}`}>
+                            {formatDisplayTime(log.occurredAt)}
+                            {log.bristolType ? ` • Bristol Type ${log.bristolType} (${BRISTOL_LABELS[log.bristolType]})` : ''}
+                            {log.bmAmount ? ` • ${log.bmAmount}` : ''}
+                            {log.briefSaturation ? ` • Saturation: ${log.briefSaturation}` : ''}
+                            {log.volumeMl ? ` • ${log.volumeMl} mL` : ''}
+                            {log.systolic ? ` • BP ${log.systolic}/${log.diastolic}` : ''}
+                            {log.heartRate ? ` • HR ${log.heartRate}` : ''}
+                            {log.temperatureF ? ` • ${log.temperatureF}°F` : ''}
+                            {log.spo2 ? ` • SpO2 ${log.spo2}%` : ''}
+                            {log.notes ? ` • ${log.notes}` : ''}
+                          </div>
+                        </div>
+                        <span className="text-xs px-2.5 py-1 rounded-full bg-teal-500/15 text-teal-400 font-medium">
+                          Logged
+                        </span>
+                      </div>
+                    ))}
+                  </section>
+                )}
+
+                {completedItems.length > 0 && (
+                  <section className="space-y-2.5">
+                    <h2 className={`text-xs font-bold uppercase tracking-wider ${mutedText}`}>
+                      Completed / Skipped ({completedItems.length})
+                    </h2>
+                    {completedItems.map((occ) => (
+                      <OccurrenceCard
+                        key={occ.occurrenceKey}
+                        occ={occ}
+                        isDarkMode={isDarkMode}
+                        lastPosition={runtimeState.lastPosition}
+                        onComplete={() => {}}
+                        onAdjust={() => setAdjustModal(occ)}
+                      />
+                    ))}
+                  </section>
+                )}
+              </div>
+            )}
+
+            {/* TAB 2: 24-HOUR FLOWSHEET */}
+            {activeTab === 'flowsheet' && (
+              <div className={`rounded-2xl border p-4 overflow-x-auto ${cardCls}`}>
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="font-bold text-base">24-Hour Care Flowsheet — {formatDisplayDate(selectedDateKey)}</h2>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="px-3 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-medium flex items-center gap-1.5 print:hidden"
+                  >
+                    <Printer className="w-3.5 h-3.5" /> Print
+                  </button>
+                </div>
+                <table className="w-full text-xs border-collapse min-w-[760px]">
+                  <thead>
+                    <tr className={isDarkMode ? 'border-b border-slate-700' : 'border-b border-slate-200'}>
+                      <th className="text-left py-2 pr-3 font-semibold">Category</th>
+                      {Array.from({ length: 16 }, (_, i) => i + 7).map((h) => (
+                        <th key={h} className="text-center py-2 px-1 font-medium">
+                          {h <= 12 ? `${h}a` : `${h - 12}p`}
+                        </th>
+                      ))}
+                      <th className="text-right py-2 pl-2 font-semibold">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody className={isDarkMode ? 'divide-y divide-slate-800' : 'divide-y divide-slate-100'}>
+                    {['medication', 'water_flush', 'repositioning', 'vitals', 'bowel_movement', 'wet_brief'].map((cat) => {
+                      const logs = eventLogs.filter(
+                        (l) => l.category === cat && toDateKey(l.occurredAt) === selectedDateKey
+                      );
+                      return (
+                        <tr key={cat}>
+                          <td className="py-2.5 pr-3 font-medium capitalize">{cat.replace('_', ' ')}</td>
+                          {Array.from({ length: 16 }, (_, i) => i + 7).map((h) => {
+                            const cellLogs = logs.filter((l) => new Date(l.occurredAt).getHours() === h);
+                            return (
+                              <td key={h} className="text-center py-2 px-1">
+                                {cellLogs.length === 0 ? (
+                                  <span className="opacity-25">·</span>
+                                ) : cat === 'water_flush' ? (
+                                  <span className="text-sky-400 font-semibold">
+                                    {cellLogs.reduce((s, l) => s + (l.volumeMl || 0), 0)}
+                                  </span>
+                                ) : cat === 'repositioning' ? (
+                                  <span className="text-indigo-400 font-semibold uppercase">
+                                    {(cellLogs[0].toPosition || '?')[0]}
+                                  </span>
+                                ) : cat === 'bowel_movement' ? (
+                                  <span className="text-amber-400 font-semibold">
+                                    T{cellLogs[0].bristolType || '?'}
+                                  </span>
+                                ) : cat === 'wet_brief' ? (
+                                  <span className="text-cyan-400 font-semibold">
+                                    W{(cellLogs[0].briefSaturation || 'M')[0]}
+                                  </span>
+                                ) : (
+                                  <Check className="w-3.5 h-3.5 text-emerald-400 mx-auto" />
+                                )}
+                              </td>
+                            );
+                          })}
+                          <td className="text-right py-2 pl-2 font-semibold">
+                            {cat === 'water_flush'
+                              ? `${logs.reduce((s, l) => s + (l.volumeMl || 0), 0)} mL`
+                              : logs.length}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* TAB 3: SCHEDULES */}
+            {activeTab === 'schedules' && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-lg font-bold">Active Care Schedules</h2>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleExportSchedule}
+                      className={`px-3 py-2 rounded-xl border text-xs font-medium flex items-center gap-1.5 ${cardCls}`}
+                    >
+                      <Download className="w-3.5 h-3.5" /> Export Schedule
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => importScheduleRef.current?.click()}
+                      className={`px-3 py-2 rounded-xl border text-xs font-medium flex items-center gap-1.5 ${cardCls}`}
+                    >
+                      <Upload className="w-3.5 h-3.5" /> Import Schedule
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => importLogRef.current?.click()}
+                      className={`px-3 py-2 rounded-xl border text-xs font-medium flex items-center gap-1.5 ${cardCls}`}
+                    >
+                      <Upload className="w-3.5 h-3.5" /> Import Log
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setScheduleModal('new')}
+                      className="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold flex items-center gap-1.5"
+                    >
+                      <Plus className="w-4 h-4" /> New Schedule
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid gap-3 md:grid-cols-2">
+                  {schedules
+                    .filter((s) => !s.effectiveTo)
+                    .map((s) => (
+                      <div key={s.id} className={`rounded-2xl border p-4 space-y-2 ${cardCls}`}>
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="font-bold text-sm">{s.title}</div>
+                            <div className={`text-xs capitalize ${mutedText}`}>
+                              {s.category.replace('_', ' ')} • {s.recurrenceMode.replace('_', ' ')}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setScheduleModal(s)}
+                              className="text-xs px-2.5 py-1 rounded-lg bg-teal-500/15 text-teal-400 hover:bg-teal-500/25 font-medium"
+                            >
+                              Edit / New Version
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeleteConfirmSchedule(s)}
+                              title="Delete schedule"
+                              className="p-1.5 rounded-lg bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 transition"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                        <div className={`text-xs ${mutedText}`}>
+                          {s.recurrenceMode === 'fixed_times' && `Times: ${(s.fixedTimes || []).join(', ')}`}
+                          {s.recurrenceMode === 'fixed_interval' &&
+                            `Every ${s.intervalMinutes} min (${s.activeWindowStart || '08:00'}–${s.activeWindowEnd || '22:00'})`}
+                          {s.recurrenceMode === 'rolling_interval' &&
+                            `Min spacing: ${s.intervalMinutes} min after last log`}
+                          {` • Grace: ${s.graceMinutes} min`}
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 4: CLINIC ANALYTICS */}
+            {activeTab === 'analytics' && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-lg font-bold">7-Day Clinic Summary</h2>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="px-3.5 py-2 rounded-xl bg-teal-600 text-white text-xs font-semibold flex items-center gap-1.5 print:hidden"
+                  >
+                    <Printer className="w-4 h-4" /> Print / Save Doctor PDF
+                  </button>
+                </div>
+
+                <div className={`rounded-2xl border p-4 ${cardCls}`}>
+                  <h3 className="text-sm font-bold mb-3">Daily Water Flushes (mL)</h3>
+                  <div className="grid grid-cols-7 gap-2 items-end h-36 pt-4">
+                    {analytics7d.map((d) => {
+                      const pct = Math.min(100, Math.round((d.waterMl / 1500) * 100));
+                      return (
+                        <div key={d.dKey} className="flex flex-col items-center gap-1 h-full justify-end">
+                          <span className="text-[11px] font-semibold text-sky-400">{d.waterMl}</span>
+                          <div className="w-full max-w-[36px] bg-slate-800/40 rounded-t-lg overflow-hidden h-24 flex items-end">
+                            <div className="w-full bg-sky-500 rounded-t-lg transition-all" style={{ height: `${pct}%` }} />
+                          </div>
+                          <span className={`text-[11px] ${mutedText}`}>{d.label}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className={`rounded-2xl border p-4 ${cardCls}`}>
+                  <h3 className="text-sm font-bold mb-2">Recent Vitals Readings</h3>
+                  <div className="space-y-2 text-xs">
+                    {eventLogs
+                      .filter((l) => l.category === 'vitals')
+                      .sort((a, b) => new Date(b.occurredAt) - new Date(a.occurredAt))
+                      .slice(0, 6)
+                      .map((v) => {
+                        const flags = evaluateVitalFlags(v);
+                        return (
+                          <div
+                            key={v.id}
+                            className={`flex flex-wrap items-center justify-between gap-2 py-2 border-b last:border-0 ${
+                              isDarkMode ? 'border-slate-800' : 'border-slate-100'
+                            }`}
+                          >
+                            <span className={mutedText}>
+                              {formatDisplayDate(toDateKey(v.occurredAt))} {formatDisplayTime(v.occurredAt)}
+                            </span>
+                            <span className="font-medium">
+                              {v.systolic ? `BP ${v.systolic}/${v.diastolic} ` : ''}
+                              {v.heartRate ? `• HR ${v.heartRate} ` : ''}
+                              {v.temperatureF ? `• ${v.temperatureF}°F ` : ''}
+                              {v.spo2 ? `• SpO2 ${v.spo2}%` : ''}
+                            </span>
+                            {flags.length > 0 && (
+                              <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 font-semibold">
+                                Flag: {flags.join(', ')}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })}
+                  </div>
+                </div>
+              </div>
+            )}
+          </main>
+
+          {/* PERSISTENT BOTTOM QUICK-LOG BAR */}
+          <nav
+            className={`fixed bottom-0 inset-x-0 z-30 border-t px-4 py-3 print:hidden ${
+              isDarkMode ? 'bg-slate-900/95 border-slate-800 backdrop-blur' : 'bg-white/95 border-slate-200 backdrop-blur'
+            }`}
+          >
+            <div className="max-w-5xl mx-auto flex items-center justify-between gap-2 overflow-x-auto">
+              <span className={`text-xs font-bold uppercase tracking-wider hidden sm:inline ${mutedText}`}>
+                Quick Log:
+              </span>
+              <div className="flex items-center gap-2 flex-1 sm:flex-none justify-between sm:justify-end">
+                <button
+                  type="button"
+                  onClick={() => setQuickLogModal('bowel_movement')}
+                  className="px-3 py-2 rounded-xl bg-amber-600/20 text-amber-400 border border-amber-500/30 text-xs font-semibold whitespace-nowrap"
+                >
+                  + Bowel Mvmt
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQuickLogModal('wet_brief')}
+                  className="px-3 py-2 rounded-xl bg-cyan-600/20 text-cyan-400 border border-cyan-500/30 text-xs font-semibold whitespace-nowrap"
+                >
+                  + Wet Brief
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQuickLogModal('water_flush')}
+                  className="px-3 py-2 rounded-xl bg-sky-600/20 text-sky-400 border border-sky-500/30 text-xs font-semibold whitespace-nowrap"
+                >
+                  + Water
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQuickLogModal('medication')}
+                  className="px-3 py-2 rounded-xl bg-purple-600/20 text-purple-400 border border-purple-500/30 text-xs font-semibold whitespace-nowrap"
+                >
+                  + PRN Med
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQuickLogModal('vitals')}
+                  className="px-3 py-2 rounded-xl bg-rose-600/20 text-rose-400 border border-rose-500/30 text-xs font-semibold whitespace-nowrap"
+                >
+                  + Vitals
+                </button>
+              </div>
+            </div>
+          </nav>
+
+          {/* MODALS */}
+          {quickLogModal && (
+            <QuickLogModal
+              initialCategory={quickLogModal}
+              isDarkMode={isDarkMode}
+              onClose={() => setQuickLogModal(null)}
+              onSave={async (log) => {
+                await saveEventLog(log);
+                setQuickLogModal(null);
+              }}
+            />
+          )}
+
+          {adjustModal && (
+            <AdjustModal
+              occ={adjustModal}
+              isDarkMode={isDarkMode}
+              lastPosition={runtimeState.lastPosition}
+              onClose={() => setAdjustModal(null)}
+              onSave={async (log, nextPos) => {
+                await saveEventLog(log, nextPos);
+                setAdjustModal(null);
+              }}
+            />
+          )}
+
+          {scheduleModal && (
+            <ScheduleModal
+              existing={scheduleModal === 'new' ? null : scheduleModal}
+              isDarkMode={isDarkMode}
+              onClose={() => setScheduleModal(null)}
+              onDelete={(sched) => setDeleteConfirmSchedule(sched)}
+              onSave={async (updatedList) => {
+                await dbBulkPut('schedules', updatedList);
+                const all = await dbGetAll('schedules');
+                setSchedules(all);
+                setScheduleModal(null);
+                showToast('Schedule saved');
+              }}
+            />
+          )}
+
+          {deleteConfirmSchedule && (
+            <div className="fixed inset-0 z-[60] bg-black/60 flex items-center justify-center p-4">
+              <div className={`w-full max-w-sm rounded-2xl border p-5 space-y-4 ${cardCls}`}>
+                <div className="flex items-center justify-between">
+                  <h3 className="font-bold text-base text-rose-500 flex items-center gap-2">
+                    <Trash2 className="w-4 h-4" /> Delete Schedule
+                  </h3>
+                  <button type="button" onClick={() => setDeleteConfirmSchedule(null)}>
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+                <p className={`text-sm ${mutedText}`}>
+                  Remove <span className="font-semibold text-teal-400">{deleteConfirmSchedule.title}</span> from future
+                  timelines? Past completed logs will remain intact for your history and clinic reports.
+                </p>
+                <div className="flex items-center justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setDeleteConfirmSchedule(null)}
+                    className={`px-3.5 py-2 rounded-xl border text-xs font-medium ${cardCls}`}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteSchedule(deleteConfirmSchedule)}
+                    className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold"
+                  >
+                    Delete Schedule
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {backupModalOpen && (
+            <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+              <div className={`w-full max-w-md rounded-2xl border p-5 space-y-4 ${cardCls}`}>
+                <div className="flex items-center justify-between">
+                  <h3 className="font-bold text-base">Data Backup & Import</h3>
+                  <button type="button" onClick={() => setBackupModalOpen(false)}>
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+                <p className={`text-xs ${mutedText}`}>
+                  All data is stored locally in your browser&apos;s IndexedDB. Export regularly to prevent data loss.
+                </p>
+                <div className="grid gap-2">
+                  <button
+                    type="button"
+                    onClick={handleExportFullBackup}
+                    className="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-sm font-semibold"
+                  >
+                    Export Full Backup (.json)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => importFullRef.current?.click()}
+                    className={`w-full py-2.5 rounded-xl border text-sm font-medium ${cardCls}`}
+                  >
+                    Restore Full Backup (.json)
+                  </button>
+                  <div className="h-px bg-slate-700/40 my-1" />
+                  <button
+                    type="button"
+                    onClick={handleExportSchedule}
+                    className={`w-full py-2 rounded-xl border text-xs font-medium ${cardCls}`}
+                  >
+                    Export Schedule Only (.json)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => importScheduleRef.current?.click()}
+                    className={`w-full py-2 rounded-xl border text-xs font-medium ${cardCls}`}
+                  >
+                    Import / Merge Schedule (.json)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => importLogRef.current?.click()}
+                    className={`w-full py-2 rounded-xl border text-xs font-medium ${cardCls}`}
+                  >
+                    Import / Merge Event Logs (.json)
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // ============================================================================
+    // SUBCOMPONENTS
+    // ============================================================================
+
+    function OccurrenceCard({ occ, isDarkMode, lastPosition, onComplete, onAdjust }) {
+      const isOverdue = occ.status === 'overdue';
+      const isDue = occ.status === 'due';
+      const isDone = occ.status === 'completed' || occ.status === 'skipped';
+
+      const borderCls = isOverdue
+        ? 'border-rose-500/60 bg-rose-500/10'
+        : isDue
+        ? 'border-amber-500/60 bg-amber-500/10'
+        : isDone
+        ? isDarkMode
+          ? 'border-slate-800 bg-slate-900/50 opacity-75'
+          : 'border-slate-200 bg-slate-100/70 opacity-80'
+        : isDarkMode
+        ? 'border-slate-800 bg-slate-900'
+        : 'border-slate-200 bg-white';
+
+      const primaryLabel =
+        occ.category === 'repositioning' && occ.suggestedNextPosition
+          ? `Turn to ${POSITION_LABELS[occ.suggestedNextPosition]}`
+          : occ.category === 'water_flush'
+          ? `Log ${occ.defaultVolumeMl || 250} mL`
+          : 'Mark Done';
+
+      return (
+        <div className={`rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3 ${borderCls}`}>
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold tabular-nums opacity-80">{formatDisplayTime(occ.scheduledFor)}</span>
+              {occ.isNextDay && (
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-400 font-bold uppercase">
+                  Tomorrow
+                </span>
+              )}
+              <span className="font-bold text-sm">{occ.title}</span>
+              {occ.priority === 'critical' && !isDone && (
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 font-bold uppercase">
+                  Critical
+                </span>
+              )}
+            </div>
+            <div className="text-xs opacity-75">
+              {occ.doseSummary && <span>{occ.doseSummary} • </span>}
+              {occ.category === 'repositioning' && !isDone && (
+                <span>
+                  {POSITION_LABELS[lastPosition] || 'Current'} → {POSITION_LABELS[occ.suggestedNextPosition] || 'Next'}
+                </span>
+              )}
+              {isDone && occ.fulfilledByLog && (
+                <span>
+                  {occ.status === 'skipped' ? `Skipped (${occ.fulfilledByLog.skipReason || 'No reason'})` : 'Completed'} at{' '}
+                  {formatDisplayTime(occ.fulfilledByLog.occurredAt)}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {!isDone && (
+              <button
+                type="button"
+                onClick={onComplete}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold text-white shadow-sm ${
+                  isOverdue ? 'bg-rose-600 hover:bg-rose-500' : 'bg-teal-600 hover:bg-teal-500'
+                }`}
+              >
+                {primaryLabel}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onAdjust}
+              className={`px-3 py-2 rounded-xl border text-xs font-medium ${
+                isDarkMode ? 'border-slate-700 hover:bg-slate-800' : 'border-slate-300 hover:bg-slate-100'
+              }`}
+            >
+              {isDone ? 'View' : 'Adjust / Skip'}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    function QuickLogModal({ initialCategory, isDarkMode, onClose, onSave }) {
+      const [category, setCategory] = useState(initialCategory);
+      const [volumeMl, setVolumeMl] = useState(250);
+      const [medName, setMedName] = useState('Acetaminophen 500 mg');
+      const [bristolType, setBristolType] = useState(4);
+      const [bmAmount, setBmAmount] = useState('Medium');
+      const [briefSaturation, setBriefSaturation] = useState('Moderate');
+      const [systolic, setSystolic] = useState('');
+      const [diastolic, setDiastolic] = useState('');
+      const [heartRate, setHeartRate] = useState('');
+      const [tempF, setTempF] = useState('');
+      const [spo2, setSpo2] = useState('');
+      const [notes, setNotes] = useState('');
+
+      const inputCls = `w-full px-3 py-2 rounded-xl border text-sm ${
+        isDarkMode ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-white border-slate-300 text-slate-900'
+      }`;
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        const nowIso = new Date().toISOString();
+        const base = {
+          id: generateId(),
+          category,
+          occurredAt: nowIso,
+          status: 'completed',
+          notes: notes || undefined,
+          createdAt: nowIso,
+        };
+        if (category === 'water_flush') {
+          onSave({ ...base, title: `Water Flush (${volumeMl} mL)`, volumeMl: Number(volumeMl) || 250 });
+        } else if (category === 'bowel_movement') {
+          onSave({ ...base, title: 'Bowel Movement', bristolType, bmAmount });
+        } else if (category === 'wet_brief') {
+          onSave({ ...base, title: 'Wet Brief Change', briefSaturation });
+        } else if (category === 'medication') {
+          onSave({ ...base, title: medName || 'PRN Medication' });
+        } else {
+          onSave({
+            ...base,
+            title: 'Vitals Check',
+            systolic: systolic ? Number(systolic) : undefined,
+            diastolic: diastolic ? Number(diastolic) : undefined,
+            heartRate: heartRate ? Number(heartRate) : undefined,
+            temperatureF: tempF ? Number(tempF) : undefined,
+            spo2: spo2 ? Number(spo2) : undefined,
+          });
+        }
+      };
+
+      return (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSubmit}
+            className={`w-full max-w-md rounded-2xl border p-5 space-y-4 ${
+              isDarkMode ? 'bg-slate-900 border-slate-800 text-slate-100' : 'bg-white border-slate-200 text-slate-900'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-base">Log Spontaneous Event</h3>
+              <button type="button" onClick={onClose}>
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex gap-1.5 flex-wrap">
+              {[
+                { id: 'bowel_movement', label: 'Bowel Mvmt' },
+                { id: 'wet_brief', label: 'Wet Brief' },
+                { id: 'water_flush', label: 'Water' },
+                { id: 'medication', label: 'PRN Med' },
+                { id: 'vitals', label: 'Vitals' },
+              ].map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setCategory(c.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                    category === c.id ? 'bg-teal-600 text-white' : 'bg-slate-500/20'
+                  }`}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
+
+            {category === 'water_flush' && (
+              <div>
+                <label className="text-xs font-medium block mb-1">Volume (mL)</label>
+                <input type="number" className={inputCls} value={volumeMl} onChange={(e) => setVolumeMl(e.target.value)} />
+              </div>
+            )}
+
+            {category === 'medication' && (
+              <div>
+                <label className="text-xs font-medium block mb-1">Medication & Dose</label>
+                <input type="text" className={inputCls} value={medName} onChange={(e) => setMedName(e.target.value)} />
+              </div>
+            )}
+
+            {category === 'bowel_movement' && (
+              <div className="space-y-3">
+                <div>
+                  <label className="text-xs font-medium block mb-1">Bristol Stool Scale (1–7)</label>
+                  <div className="grid grid-cols-7 gap-1">
+                    {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => setBristolType(n)}
+                        className={`py-2 rounded-lg text-xs font-bold ${
+                          bristolType === n ? 'bg-amber-500 text-white' : 'bg-slate-500/20'
+                        }`}
+                      >
+                        {n}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="text-[11px] opacity-75 mt-1">{BRISTOL_LABELS[bristolType]}</div>
+                </div>
+                <div>
+                  <label className="text-xs font-medium block mb-1">Amount</label>
+                  <div className="flex gap-2">
+                    {['Small', 'Medium', 'Large'].map((a) => (
+                      <button
+                        key={a}
+                        type="button"
+                        onClick={() => setBmAmount(a)}
+                        className={`flex-1 py-1.5 rounded-lg text-xs font-medium ${
+                          bmAmount === a ? 'bg-teal-600 text-white' : 'bg-slate-500/20'
+                        }`}
+                      >
+                        {a}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {category === 'wet_brief' && (
+              <div className="space-y-3">
+                <div>
+                  <label className="text-xs font-medium block mb-1">Saturation Level</label>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {['Damp', 'Moderate', 'Heavy', 'Soaked'].map((lvl) => (
+                      <button
+                        key={lvl}
+                        type="button"
+                        onClick={() => setBriefSaturation(lvl)}
+                        className={`py-2 rounded-lg text-xs font-semibold ${
+                          briefSaturation === lvl ? 'bg-cyan-600 text-white' : 'bg-slate-500/20'
+                        }`}
+                      >
+                        {lvl}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {category === 'vitals' && (
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="text-xs font-medium block mb-1">BP Systolic</label>
+                  <input type="number" placeholder="120" className={inputCls} value={systolic} onChange={(e) => setSystolic(e.target.value)} />
+                </div>
+                <div>
+                  <label className="text-xs font-medium block mb-1">BP Diastolic</label>
+                  <input type="number" placeholder="80" className={inputCls} value={diastolic} onChange={(e) => setDiastolic(e.target.value)} />
+                </div>
+                <div>
+                  <label className="text-xs font-medium block mb-1">Heart Rate (bpm)</label>
+                  <input type="number" placeholder="72" className={inputCls} value={heartRate} onChange={(e) => setHeartRate(e.target.value)} />
+                </div>
+                <div>
+                  <label className="text-xs font-medium block mb-1">Temp (°F)</label>
+                  <input type="number" step="0.1" placeholder="98.6" className={inputCls} value={tempF} onChange={(e) => setTempF(e.target.value)} />
+                </div>
+                <div className="col-span-2">
+                  <label className="text-xs font-medium block mb-1">SpO2 (%)</label>
+                  <input type="number" placeholder="98" className={inputCls} value={spo2} onChange={(e) => setSpo2(e.target.value)} />
+                </div>
+              </div>
+            )}
+
+            <div>
+              <label className="text-xs font-medium block mb-1">Notes (optional)</label>
+              <input type="text" className={inputCls} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional caregiver note" />
+            </div>
+
+            <button type="submit" className="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-semibold text-sm">
+              Record Event
+            </button>
+          </form>
+        </div>
+      );
+    }
+
+    function AdjustModal({ occ, isDarkMode, lastPosition, onClose, onSave }) {
+      const [status, setStatus] = useState('completed');
+      const [volumeMl, setVolumeMl] = useState(occ.defaultVolumeMl || 250);
+      const [skipReason, setSkipReason] = useState('');
+      const [notes, setNotes] = useState('');
+
+      const inputCls = `w-full px-3 py-2 rounded-xl border text-sm ${
+        isDarkMode ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-white border-slate-300 text-slate-900'
+      }`;
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        const nowIso = new Date().toISOString();
+        onSave(
+          {
+            id: generateId(),
+            category: occ.category,
+            scheduleId: occ.scheduleId,
+            scheduledFor: occ.scheduledFor,
+            occurredAt: nowIso,
+            status,
+            skipReason: status === 'skipped' ? skipReason : undefined,
+            title: occ.title,
+            volumeMl: occ.category === 'water_flush' ? Number(volumeMl) : undefined,
+            fromPosition: occ.category === 'repositioning' ? lastPosition : undefined,
+            toPosition: occ.category === 'repositioning' ? occ.suggestedNextPosition : undefined,
+            notes: notes || undefined,
+            createdAt: nowIso,
+          },
+          status === 'completed' && occ.category === 'repositioning' ? occ.suggestedNextPosition : undefined
+        );
+      };
+
+      return (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSubmit}
+            className={`w-full max-w-md rounded-2xl border p-5 space-y-4 ${
+              isDarkMode ? 'bg-slate-900 border-slate-800 text-slate-100' : 'bg-white border-slate-200 text-slate-900'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-base">{occ.title}</h3>
+              <button type="button" onClick={onClose}>
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex gap-2">
+              {['completed', 'skipped'].map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatus(st)}
+                  className={`flex-1 py-2 rounded-xl text-xs font-semibold capitalize ${
+                    status === st ? 'bg-teal-600 text-white' : 'bg-slate-500/20'
+                  }`}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+
+            {status === 'completed' && occ.category === 'water_flush' && (
+              <div>
+                <label className="text-xs font-medium block mb-1">Actual Volume (mL)</label>
+                <input type="number" className={inputCls} value={volumeMl} onChange={(e) => setVolumeMl(e.target.value)} />
+              </div>
+            )}
+
+            {status === 'skipped' && (
+              <div>
+                <label className="text-xs font-medium block mb-1">Skip Reason</label>
+                <input type="text" className={inputCls} value={skipReason} onChange={(e) => setSkipReason(e.target.value)} placeholder="e.g., Patient sleeping, held per RN" />
+              </div>
+            )}
+
+            <div>
+              <label className="text-xs font-medium block mb-1">Notes</label>
+              <input type="text" className={inputCls} value={notes} onChange={(e) => setNotes(e.target.value)} />
+            </div>
+
+            <button type="submit" className="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-semibold text-sm">
+              Save Entry
+            </button>
+          </form>
+        </div>
+      );
+    }
+
+    function ScheduleModal({ existing, isDarkMode, onClose, onSave, onDelete }) {
+      const [title, setTitle] = useState(existing?.title || '');
+      const [category, setCategory] = useState(existing?.category || 'medication');
+      const [recurrenceMode, setRecurrenceMode] = useState(existing?.recurrenceMode || 'fixed_times');
+      const [fixedTimesStr, setFixedTimesStr] = useState((existing?.fixedTimes || ['08:00', '20:00']).join(', '));
+      const [intervalMinutes, setIntervalMinutes] = useState(existing?.intervalMinutes || 180);
+      const [graceMinutes, setGraceMinutes] = useState(existing?.graceMinutes || 30);
+
+      const inputCls = `w-full px-3 py-2 rounded-xl border text-sm ${
+        isDarkMode ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-white border-slate-300 text-slate-900'
+      }`;
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        const nowIso = new Date().toISOString();
+        const updated = [];
+        if (existing) {
+          updated.push({ ...existing, effectiveTo: nowIso });
+        }
+        updated.push({
+          id: generateId(),
+          seriesId: existing?.seriesId || generateId(),
+          title: title || 'New Care Task',
+          category,
+          priority: category === 'medication' ? 'critical' : 'routine',
+          recurrenceMode,
+          fixedTimes: recurrenceMode === 'fixed_times' ? fixedTimesStr.split(',').map((t) => t.trim()).filter(Boolean) : undefined,
+          intervalMinutes: recurrenceMode !== 'fixed_times' ? Number(intervalMinutes) || 120 : undefined,
+          activeWindowStart: '07:00',
+          activeWindowEnd: '22:00',
+          graceMinutes: Number(graceMinutes) || 30,
+          config: existing?.config || { category },
+          effectiveFrom: nowIso,
+          effectiveTo: null,
+          createdAt: nowIso,
+        });
+        onSave(updated);
+      };
+
+      return (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSubmit}
+            className={`w-full max-w-md rounded-2xl border p-5 space-y-4 ${
+              isDarkMode ? 'bg-slate-900 border-slate-800 text-slate-100' : 'bg-white border-slate-200 text-slate-900'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-base">{existing ? 'New Schedule Version' : 'New Schedule'}</h3>
+              <button type="button" onClick={onClose}>
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div>
+              <label className="text-xs font-medium block mb-1">Title</label>
+              <input type="text" required className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-xs font-medium block mb-1">Category</label>
+                <select className={inputCls} value={category} onChange={(e) => setCategory(e.target.value)}>
+                  <option value="medication">Medication</option>
+                  <option value="water_flush">Water Flush</option>
+                  <option value="repositioning">Repositioning</option>
+                  <option value="vitals">Vitals</option>
+                  <option value="custom">Custom</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-medium block mb-1">Mode</label>
+                <select className={inputCls} value={recurrenceMode} onChange={(e) => setRecurrenceMode(e.target.value)}>
+                  <option value="fixed_times">Fixed Times</option>
+                  <option value="fixed_interval">Fixed Interval</option>
+                  <option value="rolling_interval">Rolling (PRN)</option>
+                </select>
+              </div>
+            </div>
+
+            {recurrenceMode === 'fixed_times' ? (
+              <div>
+                <label className="text-xs font-medium block mb-1">Clock Times (comma-separated, 24h HH:mm)</label>
+                <input type="text" className={inputCls} value={fixedTimesStr} onChange={(e) => setFixedTimesStr(e.target.value)} />
+              </div>
+            ) : (
+              <div>
+                <label className="text-xs font-medium block mb-1">Interval (minutes)</label>
+                <input type="number" className={inputCls} value={intervalMinutes} onChange={(e) => setIntervalMinutes(e.target.value)} />
+              </div>
+            )}
+
+            <div>
+              <label className="text-xs font-medium block mb-1">Grace Window (minutes)</label>
+              <input type="number" className={inputCls} value={graceMinutes} onChange={(e) => setGraceMinutes(e.target.value)} />
+            </div>
+
+            <div className="flex items-center gap-2">
+              {existing && onDelete && (
+                <button
+                  type="button"
+                  onClick={() => onDelete(existing)}
+                  className="px-3.5 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 font-semibold text-sm flex items-center gap-1.5"
+                >
+                  <Trash2 className="w-4 h-4" /> Delete
+                </button>
+              )}
+              <button type="submit" className="flex-1 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-semibold text-sm">
+                {existing ? 'Save New Version' : 'Create Schedule'}
+              </button>
+            </div>
+          </form>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
