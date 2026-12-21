@@ -391,7 +391,7 @@
           graceMinutes: 45,
           config: {
             category: 'water_flush',
-            defaultVolumeMl: 250,
+            defaultVolumeMl: 150,
             dailyTargetMl: 1500,
           },
           effectiveFrom: pastEffective,
@@ -494,7 +494,7 @@
               occurredAt: slot,
               status: 'completed',
               title: 'G-Tube Water Flush',
-              volumeMl: 250,
+              volumeMl: 150,
               loggedBy: 'AM Shift',
               createdAt: slot,
             });
@@ -908,6 +908,32 @@
         };
       }, [requestFullscreen]);
 
+      // Tick current time every 15 seconds (and on tab focus) with midnight rollover
+      useEffect(() => {
+        const tickNow = () => {
+          const nextNow = new Date();
+          setNow((prevNow) => {
+            const prevDayKey = toDateKey(prevNow);
+            const nextDayKey = toDateKey(nextNow);
+            if (prevDayKey !== nextDayKey) {
+              setSelectedDateKey((currKey) => (currKey === prevDayKey ? nextDayKey : currKey));
+            }
+            return nextNow;
+          });
+        };
+
+        const timer = setInterval(tickNow, 15000);
+        const onVisibility = () => {
+          if (document.visibilityState === 'visible') tickNow();
+        };
+        document.addEventListener('visibilitychange', onVisibility);
+
+        return () => {
+          clearInterval(timer);
+          document.removeEventListener('visibilitychange', onVisibility);
+        };
+      }, []);
+
       useEffect(() => {
         const load = async () => {
           try {
@@ -965,7 +991,7 @@
       const hydrationStats = useMemo(() => {
       const flushSched = schedules.find((s) => s.category === 'water_flush' && !s.effectiveTo);
       const dailyTarget = flushSched?.config?.dailyTargetMl || 1500;
-      const defaultVolumeMl = flushSched?.config?.defaultVolumeMl || 250;
+      const defaultVolumeMl = flushSched?.config?.defaultVolumeMl || 150;
       const todayLogs = eventLogs.filter(
         (l) => l.category === 'water_flush' && l.status === 'completed' && toDateKey(l.occurredAt) === selectedDateKey
       );
@@ -1046,7 +1072,7 @@
         showToast(`Marked ${newLogs.length} item(s) in "${groupName}" as given`);
       };
 
-      const handleQuickWaterFlush = async (vol = 250) => {
+      const handleQuickWaterFlush = async (vol = 150) => {
         const nowIso = new Date().toISOString();
         await saveEventLog({
           id: generateId(),
@@ -1415,10 +1441,10 @@
                 </div>
                 <button
                   type="button"
-                  onClick={() => handleQuickWaterFlush(hydrationStats.defaultVolumeMl || 250)}
+                  onClick={() => handleQuickWaterFlush(150)}
                   className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold shadow-sm transition"
                 >
-                  + Quick Flush {hydrationStats.defaultVolumeMl || 250} mL
+                  + Quick Flush 150 mL
                 </button>
               </div>
             )}
@@ -2327,7 +2353,7 @@
         occ.category === 'repositioning' && occ.suggestedNextPosition
           ? `Turn to ${POSITION_LABELS[occ.suggestedNextPosition]}`
           : occ.category === 'water_flush'
-          ? `Log ${occ.defaultVolumeMl || 250} mL`
+          ? `Log ${occ.defaultVolumeMl || 150} mL`
           : 'Mark Done';
 
       return (
@@ -2391,7 +2417,7 @@
 
     function QuickLogModal({ initialCategory, isDarkMode, onClose, onSave }) {
       const [category, setCategory] = useState(initialCategory);
-      const [volumeMl, setVolumeMl] = useState(250);
+      const [volumeMl, setVolumeMl] = useState(150);
       const [medName, setMedName] = useState('Acetaminophen 500 mg');
       const [bristolType, setBristolType] = useState(4);
       const [bmAmount, setBmAmount] = useState('Medium');
@@ -2419,7 +2445,7 @@
           createdAt: nowIso,
         };
         if (category === 'water_flush') {
-          onSave({ ...base, title: `Water Flush (${volumeMl} mL)`, volumeMl: Number(volumeMl) || 250 });
+          onSave({ ...base, title: `Water Flush (${volumeMl} mL)`, volumeMl: Number(volumeMl) || 150 });
         } else if (category === 'bowel_movement') {
           onSave({ ...base, title: 'Bowel Movement', bristolType, bmAmount });
         } else if (category === 'wet_brief') {
@@ -2591,7 +2617,7 @@
 
     function AdjustModal({ occ, isDarkMode, lastPosition, onClose, onSave }) {
       const [status, setStatus] = useState('completed');
-      const [volumeMl, setVolumeMl] = useState(occ.defaultVolumeMl || 250);
+      const [volumeMl, setVolumeMl] = useState(occ.defaultVolumeMl || 150);
       const [skipReason, setSkipReason] = useState('');
       const [notes, setNotes] = useState('');
 
@@ -2701,7 +2727,7 @@
     const [startTime, setStartTime] = useState(existing?.activeWindowStart || '08:00');
     const [endTime, setEndTime] = useState(existing?.activeWindowEnd || '22:00');
     const [graceMinutes, setGraceMinutes] = useState(existing?.graceMinutes || 30);
-    const [defaultVolumeMl, setDefaultVolumeMl] = useState(existing?.config?.defaultVolumeMl || 250);
+    const [defaultVolumeMl, setDefaultVolumeMl] = useState(existing?.config?.defaultVolumeMl || 150);
     const [dailyTargetMl, setDailyTargetMl] = useState(existing?.config?.dailyTargetMl || 1500);
 
     const inputCls = `w-full px-3 py-2 rounded-xl border text-sm ${
@@ -2728,7 +2754,7 @@
           ? {
               ...(existing?.config || {}),
               category: 'water_flush',
-              defaultVolumeMl: Number(defaultVolumeMl) || 250,
+              defaultVolumeMl: Number(defaultVolumeMl) || 150,
               dailyTargetMl: Number(dailyTargetMl) || 1500,
             }
           : existing?.config || { category };
